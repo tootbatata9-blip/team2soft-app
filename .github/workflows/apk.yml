@@ -17,6 +17,7 @@ jobs:
           distribution: temurin
           java-version: 17
       - run: npm install
+      - run: npx expo install --fix
       - run: npx expo prebuild -p android --no-install
       - run: ./gradlew assembleRelease
         working-directory: android
