@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { BackHandler, Linking } from "react-native";
+import { BackHandler, Linking, Pressable, Text } from "react-native";
+import Scanner from "./Scanner";
 import { WebView } from "react-native-webview";
 import { SafeAreaProvider, SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
@@ -17,7 +18,7 @@ Notifications.setNotificationHandler({
 });
 
 export default function App() {
-  const [page, setPage] = useState(null);
+  const [page, setPage] = useState(null), [scan, setScan] = useState(false);
   const web = useRef(null), canBack = useRef(false);
   const open = (u) => setPage({ u, k: Date.now() });
 
@@ -40,6 +41,14 @@ export default function App() {
     return () => { l.remove(); n.remove(); b.remove(); };
   }, []);
 
+  // يقبل روابط البطاقات من موقعنا فقط
+  const scanned = (u) => {
+    if (!mine(u) || !/^\/(s|c)\//.test(new URL(u).pathname)) return false;
+    setScan(false);
+    open(u);
+    return true;
+  };
+
   if (!page) return null;
   return (
     <SafeAreaProvider>
@@ -51,7 +60,8 @@ export default function App() {
           onMessage={(e) => { try { registerShop(JSON.parse(e.nativeEvent.data)); } catch {} }}
           onNavigationStateChange={(s) => {
             canBack.current = s.canGoBack;
-            if (mine(s.url) && s.url.includes("/s/")) AsyncStorage.setItem("last", s.url);
+            const card = mine(s.url) && new URL(s.url).pathname.match(/^\/s\/[^/]+/);
+            if (card) AsyncStorage.setItem("last", base + card[0]);
           }}
           onShouldStartLoadWithRequest={(r) => {
             if (mine(r.url) || r.url.startsWith("about:")) return true;
@@ -60,6 +70,11 @@ export default function App() {
           }}
           geolocationEnabled domStorageEnabled sharedCookiesEnabled setSupportMultipleWindows={false}
         />
+        <Pressable onPress={() => setScan(true)} accessibilityRole="button"
+          style={{ alignSelf: "stretch", alignItems: "center", paddingVertical: 14, backgroundColor: "#0F6B63" }}>
+          <Text style={{ color: "#fff", fontWeight: "700", fontSize: 16 }}>مسح البطاقة (QR / NFC)</Text>
+        </Pressable>
+        {scan && <Scanner accept={scanned} onClose={() => setScan(false)} />}
       </SafeAreaView>
     </SafeAreaProvider>
   );

@@ -19,6 +19,9 @@ module.exports = {
       }],
     },
     plugins: [
+      ["expo-camera", { cameraPermission: "نستخدم الكاميرا لمسح رمز البطاقة.", recordAudioAndroid: false }],
+      ["react-native-nfc-manager", { nfcPermission: "نستخدم NFC لفتح بطاقتك." }],
+      ["./nfc-link", { host }],
       ["expo-location", {
         isAndroidBackgroundLocationEnabled: true,
         isIosBackgroundLocationEnabled: true,
