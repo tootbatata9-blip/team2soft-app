@@ -19,7 +19,7 @@ jobs:
       - run: npm install
       - run: npx expo install --fix
       - run: npx expo prebuild -p android --no-install
-      - run: ./gradlew assembleRelease
+      - run: ./gradlew assembleRelease || (sleep 60 && ./gradlew assembleRelease) || (sleep 180 && ./gradlew assembleRelease)
         working-directory: android
       - run: cp android/app/build/outputs/apk/release/app-release.apk team2soft.apk
       - run: gh release create "v${{ github.run_number }}" team2soft.apk --title "team2soft ${{ github.run_number }}" --notes "APK"
