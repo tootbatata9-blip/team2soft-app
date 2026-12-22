@@ -11,11 +11,21 @@ import { registerShop, sync } from "./geo";
 
 const base = Constants.expoConfig.extra.baseUrl, host = new URL(base).host;
 const mine = (u) => { try { return new URL(u).host === host; } catch { return false; } };
-const inject = `window.Android={registerShop:function(a,b,c,d,e,f){window.ReactNativeWebView.postMessage(JSON.stringify({slug:a,name:b,lat:c,lng:d,radius:e,msg:f}))}};true;`;
+const inject = `window.Android={registerShop:function(a,b,c,d,e,f){window.ReactNativeWebView.postMessage(JSON.stringify({slug:a,name:b,lat:c,lng:d,radius:e,msg:f}))},enablePush:function(ask){window.ReactNativeWebView.postMessage(JSON.stringify({type:"push",ask:ask}))}};true;`;
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
 });
+
+// يطلب الإذن (عند ask فقط) ويرجع رمز FCM للجهاز، أو نصاً فارغاً
+async function pushToken(ask) {
+  try {
+    await Notifications.setNotificationChannelAsync("offers", { name: "عروض المتاجر", importance: Notifications.AndroidImportance.HIGH });
+    let p = await Notifications.getPermissionsAsync();
+    if (!p.granted && ask) p = await Notifications.requestPermissionsAsync();
+    return p.granted ? (await Notifications.getDevicePushTokenAsync()).data : "";
+  } catch (e) { console.warn(e); return ""; }
+}
 
 export default function App() {
   const [page, setPage] = useState(null), [scan, setScan] = useState(false);
@@ -29,10 +39,15 @@ export default function App() {
       sync();
     })();
     const l = Linking.addEventListener("url", ({ url }) => mine(url) && open(url));
-    const n = Notifications.addNotificationResponseReceivedListener((r) => {
-      const u = r.notification.request.content.data?.url;
-      if (u && mine(u)) open(u);
-    });
+    // الرابط قد يكون نسبياً (/s/متجر)، ومكانه يختلف حسب حالة التطبيق عند وصول الإشعار
+    const tapped = (r) => {
+      const q = r?.notification.request, path = q?.content.data?.url || q?.trigger?.remoteMessage?.data?.url;
+      if (!path) return;
+      const u = new URL(path, base).href;
+      if (mine(u)) open(u);
+    };
+    const n = Notifications.addNotificationResponseReceivedListener(tapped);
+    Notifications.getLastNotificationResponseAsync().then((r) => setTimeout(() => tapped(r), 500));
     const b = BackHandler.addEventListener("hardwareBackPress", () => {
       if (!canBack.current) return false;
       web.current?.goBack();
@@ -57,7 +72,14 @@ export default function App() {
         <WebView
           ref={web} key={page.k} source={{ uri: page.u }}
           injectedJavaScriptBeforeContentLoaded={inject}
-          onMessage={(e) => { try { registerShop(JSON.parse(e.nativeEvent.data)); } catch {} }}
+          onMessage={async (e) => {
+            if (!mine(e.nativeEvent.url)) return;
+            let m;
+            try { m = JSON.parse(e.nativeEvent.data); } catch { return; }
+            if (m.type !== "push") return registerShop(m);
+            const t = await pushToken(m.ask);
+            web.current?.injectJavaScript(`window.onAppToken&&window.onAppToken(${JSON.stringify(t)},${!!m.ask});true;`);
+          }}
           onNavigationStateChange={(s) => {
             canBack.current = s.canGoBack;
             const card = mine(s.url) && new URL(s.url).pathname.match(/^\/s\/[^/]+/);

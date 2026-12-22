@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "460545830657",
+    "project_id": "nfc-notficaion",
+    "storage_bucket": "nfc-notficaion.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:460545830657:android:a5bfe00b4213baa4c47500",
+        "android_client_info": {
+          "package_name": "com.team2soft.loyalty"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAhchD9nWe3QyXnLwyY3RySNnIRaFEduH0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

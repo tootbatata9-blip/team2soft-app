@@ -12,6 +12,7 @@ module.exports = {
     ios: { bundleIdentifier: "com.team2soft.loyalty", supportsTablet: false },
     android: {
       package: "com.team2soft.loyalty",
+      googleServicesFile: "./google-services.json",
       adaptiveIcon: { foregroundImage: "./assets/foreground.png", backgroundColor: "#0F6B63" },
       intentFilters: [{
         action: "VIEW", autoVerify: false, category: ["BROWSABLE", "DEFAULT"],
